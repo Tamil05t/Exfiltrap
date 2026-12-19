@@ -21,6 +21,6 @@
     "fn": 56
   },
   "seed": 42,
-  "trained_at": "2026-09-26T10:34:03",
-  "sklearn_version": "1.9.0"
+  "trained_at": "2026-10-25T10:30:24",
+  "sklearn_version": "1.9.1"
 }
