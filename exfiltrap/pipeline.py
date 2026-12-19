@@ -372,6 +372,7 @@ class ExfilTrapPipeline:
             beacon_candidate=state.beacon_candidate,
             domain_signal=domain_signal,
             bypass_resolver=bypass,
+            independent_reference=state.independent_reference,
         )
         assessment = self._apply_wire_signals(q, assessment, tunnel_qtype)
         if bypass and assessment.risk_level == "LOW":

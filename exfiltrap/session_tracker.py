@@ -37,6 +37,12 @@ class SessionState:
     qtype_mix_candidate: bool = False
     resp_answer_bytes: int = 0
     resp_flag: bool = False
+    # False when the z-test had no leave-one-source-out population to
+    # compare against (single-host deployment: every query shares one src).
+    # Source-level session evidence from such a view describes the
+    # operator's own machine — M7 caps it at MEDIUM (per-domain evidence
+    # is unaffected: it names its channel).
+    independent_reference: bool = True
 
 
 def interval_cv(timestamps: list[float]) -> float | None:
@@ -163,7 +169,7 @@ class SessionTracker:
         dq.append((timestamp, mass))
 
         if self.baseline is not None and self._baseline_learning_active():
-            self.baseline.update(mass, src_ip)
+            self.baseline.update(mass, src_ip, timestamp)
 
         # M3c domain-level signals (velocity + per-domain beacon timing +
         # tunnel-grade record-type mix).
@@ -207,9 +213,16 @@ class SessionTracker:
                       if t > timestamp - config.DOMAIN_VELOCITY_WINDOW]
             recent_full = [(t, q, e, h, x) for (t, q, e, h, x) in dq2
                            if t > timestamp - config.DOMAIN_VELOCITY_WINDOW]
-            # entropy path: many high-entropy labels in a short window
+            # entropy path: many high-entropy labels in a short window.
+            # DISTINCT labels, not raw count: an app keepalive polls the
+            # SAME name 15x/minute, and identical-label repeats are the
+            # opposite of a tunnel — a tunnel mints a fresh label per
+            # query (the cardinality path below has always required
+            # distinctness; the entropy path must agree with it).
+            distinct_recent = len({h for (_t, _q, _e, h, _x) in recent_full})
             if (len(recent) >= config.DOMAIN_VELOCITY_COUNT
                     and entropy >= config.DOMAIN_VELOCITY_MIN_ENTROPY
+                    and distinct_recent >= config.DOMAIN_VELOCITY_UNIQUE_LABELS
                     and not popular_bd):
                 velocity_flag = True
             # cardinality path (ibHH, Akamai NDSS'24): many DISTINCT labels
@@ -272,6 +285,7 @@ class SessionTracker:
         mean_mass = cumulative / query_count if query_count else 0.0
 
         slow_drip = False
+        independent_reference = True
         if self.baseline is not None and self.baseline.ready:
             if query_count >= self.min_queries:
                 # Robust sequential test: compare the session MEAN against
@@ -285,9 +299,17 @@ class SessionTracker:
                 # polluting the baseline with its own traffic AND correct
                 # for skewed/multimodal benign traffic (mean-vs-mean).
                 excl = self.baseline.population_stats_excluding(src_ip)
+                independent_reference = excl is not None
                 if excl is not None:
                     pop_mean, pop_mad, _ = excl
                 else:
+                    # Single-host view: no other sources exist, so the
+                    # reference degenerates to a population that CONTAINS
+                    # this session. The test still runs (its state feeds
+                    # the console), but SessionState.independent_reference
+                    # comes out False and M7 caps the resulting verdict —
+                    # evidence that describes the operator's own machine
+                    # may alert louder, never sentence higher.
                     pop_mean = self.baseline.mean
                     pop_mad = self.baseline.population_mad
                 # Floor the standard error: in a near-constant population
@@ -334,6 +356,7 @@ class SessionTracker:
             velocity_candidate=velocity_flag,
             domain_beacon=domain_beacon,
             qtype_mix_candidate=qtype_mix,
+            independent_reference=independent_reference,
         )
 
     def get(self, src_ip: str) -> SessionState | None:

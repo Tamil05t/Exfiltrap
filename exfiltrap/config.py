@@ -109,6 +109,15 @@ EWMA_ALPHA = 0.05
 BASELINE_K = 3.0
 # ASSUMPTION: number of observations before the dynamic threshold is trusted.
 BASELINE_WARMUP = 30
+# A COUNT alone is not a warmup: on a booting desktop, 30 queries arrive
+# within seconds of each other and describe one homogeneous burst, not
+# "normal traffic" — every later query then looks anomalous against it
+# (observed live: Discord/zcode flagged HIGH during the first minute of a
+# fresh deployment). When the caller supplies packet timestamps, the
+# baseline additionally requires this much PACKET-time spread before the
+# z-test may speak. Eval profiles span 600-7200s of virtual time, so the
+# measured regime is unaffected.
+BASELINE_MIN_SPAN_S = 120.0
 
 # ---------------------------------------------------------------------------
 # M5 — Random Forest classifier

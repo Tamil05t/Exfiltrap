@@ -217,6 +217,23 @@ tests/                        23 modules, 348 tests
   baseline and evade the z-test (the beacon detector still fires on its
   timing). Real networks always carry benign DNS; the evaluation mixes it
   in and the limitation is documented, not hidden.
+* **Cold-start hardening (measured live)**: the first minutes of a fresh
+  deployment are the false-positive window — a booting desktop emits a
+  homogeneous query burst, apps keepalive-poll identical names, and with a
+  single source IP the z-test has no independent population to compare
+  against (Discord/zcode flagged HIGH within a minute of a cold start;
+  fixed after a live Npcap deployment reproduced it). Three guards:
+  the baseline needs `BASELINE_WARMUP` (30) observations **and**
+  `BASELINE_MIN_SPAN_S` (120s) of packet-time spread before the z-test may
+  speak; the domain-velocity entropy path counts **distinct** labels (an
+  app re-polling the same name is the opposite of DGA velocity — the
+  cardinality path always required distinctness); and on a single-host
+  view (empty leave-one-source-out population) source-only session
+  evidence caps at **MEDIUM** — the same logic the response layer has
+  applied since 1.4.0, now at alert level. Per-domain evidence (decoded
+  payload, velocity on that base, per-domain beacon) escalates normally.
+  The measured regime (multi-source, 600–7200s virtual spans) is
+  bit-identical before/after (`tests/test_coldstart_fixes.py`).
 * **Beacon tradeoff**: perfectly periodic *legitimate* traffic (some
   keepalives) can trip M3b; `BEACON_MAX_CV` (0.25) is the documented knob,
   and both stateful signals independently feed the same risk level.

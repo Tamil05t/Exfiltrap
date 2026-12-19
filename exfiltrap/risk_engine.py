@@ -101,6 +101,7 @@ class RiskEngine:
         beacon_candidate: bool = False,
         domain_signal: bool = False,
         bypass_resolver: bool = False,
+        independent_reference: bool = True,
     ) -> RiskAssessment:
         """Rule table (spec Section M7).
 
@@ -111,6 +112,13 @@ class RiskEngine:
         ``domain_signal`` marks DOMAIN-level evidence (M3c velocity /
         per-domain beacon) — the response layer sinks a domain only when
         this is set, never on source-level flags alone.
+        ``independent_reference`` — M3 had a leave-one-source-out
+        population to test the session against. On a single-host
+        deployment it does not (every query shares one source IP), and
+        source-level session evidence then describes the operator's own
+        machine: the response layer has refused to act on it since 1.4.0,
+        and the alert level now obeys the same logic — capped at MEDIUM
+        unless per-domain evidence is present.
         """
         confirmed = decode_result is not None and bool(decode_result.success)
         reasons: list[str] = []
@@ -125,7 +133,14 @@ class RiskEngine:
         elif rf_probability > self.high:
             risk = "HIGH"
         elif slow_drip_candidate or beacon_candidate:
-            risk = "HIGH"
+            if domain_signal or independent_reference:
+                risk = "HIGH"
+            else:
+                risk = "MEDIUM"
+                reasons.append(
+                    "capped to MEDIUM: session-only evidence, no "
+                    "independent population (single-host view)"
+                )
         elif rf_probability > self.medium:
             risk = "MEDIUM"
         else:

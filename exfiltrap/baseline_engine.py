@@ -46,13 +46,30 @@ class BaselineEngine:
         self._recompute_every = config.BASELINE_STATS_RECOMPUTE_EVERY
         self._stats_cache: tuple[str | None, tuple[float, float, int], int] | None = None
         self._mad_cache: tuple[float, int] | None = None
+        # Packet-time spread of the observations (None when the caller does
+        # not supply timestamps — tests feeding bare values keep the legacy
+        # count-only warmup).
+        self._first_ts: float | None = None
+        self._last_ts: float | None = None
 
-    def update(self, observed: float, src: str | None = None) -> float:
-        """Fold one observation in; returns the updated EWMA mean."""
+    def update(self, observed: float, src: str | None = None,
+               timestamp: float | None = None) -> float:
+        """Fold one observation in; returns the updated EWMA mean.
+
+        ``timestamp`` (packet time, seconds) enables the time-span half of
+        the warmup gate: without it a count of 30 near-simultaneous queries
+        would pass as a "warmed" baseline (the cold-start false-positive
+        mode observed on real desktops).
+        """
         if self._ewma is None:
             self._ewma = float(observed)
         else:
             self._ewma = self.alpha * observed + (1.0 - self.alpha) * self._ewma
+        if timestamp is not None:
+            self._first_ts = (timestamp if self._first_ts is None
+                              else min(self._first_ts, timestamp))
+            self._last_ts = (timestamp if self._last_ts is None
+                             else max(self._last_ts, timestamp))
 
         self._n += 1
         delta = observed - self._welford_mean
@@ -95,7 +112,16 @@ class BaselineEngine:
 
     @property
     def ready(self) -> bool:
-        return self._n >= self.warmup
+        if self._n < self.warmup:
+            return False
+        # Half the warmup story: a count says nothing about DIVERSITY. When
+        # packet timestamps are supplied, require real observed-time spread
+        # (see config.BASELINE_MIN_SPAN_S). No timestamps -> count-only,
+        # the historical behavior.
+        if (self._first_ts is not None and self._last_ts is not None
+                and self._last_ts - self._first_ts < config.BASELINE_MIN_SPAN_S):
+            return False
+        return True
 
     def population_stats_excluding(self, src: str | None):
         """(mean, mad, n) of the window EXCLUDING one source.
