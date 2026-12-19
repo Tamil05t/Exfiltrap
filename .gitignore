@@ -4,12 +4,17 @@ __pycache__/
 .pytest_cache/
 data/exfiltrap.db
 *.sqlite3
+*.sqlite3-*
 
 # transient lab helpers
 tools/.*askpass*
 # scratch output from tooling/debug sessions
 _*.txt
 _*.log
+_*/
+_*.png
+_*.pdf
+_*.docx
 # databases and state
 data/*.db
 data/*.db-wal
@@ -47,3 +52,30 @@ packaging/arch/pkg/
 .workbuddy-ai/
 # editor-specific ignore list (regenerated per tool, not shared)
 .zcodeignore
+# release artifacts and machine-to-machine transfer bundles (built by the
+# packaging scripts or copied by hand; hundreds of MB, never source)
+*.AppImage
+/exfiltrap-appimage.zip
+/linux_sync/
+/linux_sync.zip
+# coursework is NOT part of the project: the paper, its drafts, figures and
+# notes, the review decks and reports, the similarity report, the reference
+# notes and the dataset export. None of it is published with the code, and
+# a `git add -A` must never be able to pick any of it up.
+/Paper/
+/paper/
+/ref_Exfil.txt
+/dataset/
+/*.docx
+/*.pptx
+/*.pdf
+/*.png
+/Similarity_Report_*.html
+/build_phase1_ppt.py
+# Windows live-test evidence off the test machine: a real DNS capture, the
+# engine's service logs, firewall/hosts snapshots, the Npcap installer
+/win_baseline/
+/win_tests/live.db*
+/win_tests/live_results/
+/win_tests/npcap_dl/
+/win_tests/*.log

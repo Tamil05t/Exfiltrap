@@ -298,19 +298,10 @@ Note: artifact filenames are natural now (ExFilTrap_<ver>_amd64.deb).
 
 ## 7. USER'S PAPER
 
-- Base paper: "Advanced Algorithmic Techniques for the Detection of DNS
-  Tunneling..." ICSCSS 2026 (their docx sample shows the expected
-  structure: Aim/Materials-Methods/Result/Conclusion abstract, Group 1 =
-  existing vs Group 2 = proposed, SPSS-style t-test tables).
-- Draft exists: paper/EXFILTRAP_PAPER.md (full sections written; numbers
-  from the 5-seed run: recall 92.36%±0.73 vs 36.55%±2.60, t=42.78,
-  p<0.001 — NOTE: after the v1.2.0/v1.3.0 robustness fixes the numbers
-  changed to 85.45% vs 37.27%; the paper draft tables need updating).
-- 75 references collected (see 'Exfiltrap References.docx' in user's
-  Downloads). Key citations to weave in: Sandhya '25 (accuracy trap),
-  Al Musa '26 (ML-resistant phonotactic channel), James '26 (adversarial
-  mutation), Nadler '19 (low-and-slow), Mahdavifar '21 (CIC-Bell dataset).
-- Google Scholar workflow for Chicago citations was explained to user.
+Not in this repository, by the owner's decision. The paper, its
+references and the notes about it live outside the project and are
+git-ignored (`/Paper/`, `/paper/`, `/ref_Exfil.txt`). Never add, commit
+or push any of it — not even "temporarily", not even on a branch.
 
 ## 8. GROUND RULES (user-confirmed)
 
