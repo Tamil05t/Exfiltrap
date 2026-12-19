@@ -27,9 +27,3 @@ py -m venv .venv
 ```
 
 Open http://127.0.0.1:5050
-
-To build the Windows installer (`dist\ExFilTrap-Setup.exe`):
-
-```bat
-packaging\windows\build_windows.bat
-```
